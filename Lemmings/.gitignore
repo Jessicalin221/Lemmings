@@ -1,0 +1,17 @@
+# Visual Studio build output
+x64/
+Debug/
+Release/
+*.obj
+*.tlog
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.lib
+*.idb
+*.ipdb
+*.iobj
+*.log
+*.user
+.vs/
