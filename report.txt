@@ -1,0 +1,38 @@
+
+1. Lemming/Trampoline Interaction
+To detect a lemmings to bounce at each tick, Trampoline::doSomething() is called by StudentWorld::move(). The trampoline calls: Lemming* lem = getWorld()->getLaunchableAt(getCoord()), where StudentWorld::getLaunchableAt() iterates over m_actors. For each actor at the same coordinate as the trampoline, it checks isLaunchable() and returns true only for Lemming. It then checks whether the lemming isBouncing(); if the lemming is not already bouncing, it is returned as the candidate. Back in Launcher::doSomething(), if a candidate lemming was found, the trampoline uses getBounceHeight() to return lem->getFallDist() - 1, with a minimum of 0. This means a trampoline that catches a lemming mid-fall now knows to what height must the lemming be bounced. Then, Lemming::launch() sets the lemming's state to BOUNCING and initializes m_bounceStepsLeft to the bounce height. The tick counter is also reset so the timing is consistent. On subsequent ticks where the lemming is active and isTimeToAct() returns true, doSomething() runs processBouncing():
+- First, if the lemming's current square contains a climbable actor, it transitions immediately to CLIMBING.
+- Otherwise, if m_bounceStepsLeft > 0, the lemming attempts to move one square upward. If the square above is in bounds and not solid, it moves up and decrements m_bounceStepsLeft. If blocked, m_bounceStepsLeft is set to 0 to end the upward phase early.
+- Once m_bounceStepsLeft reaches 0 (naturally or via blockage), the apex phase executes in the same tick: the lemming attempts to move one square horizontally in its current direction. If blocked, it reverses direction without moving.
+- Immediately after the apex move, the lemming transitions to FALLING with m_fallDist reset to 0.
+
+2.
+All required functionality described in the project specification has been implemented, including:
+- All actor classes
+- All four lemming movement states: WALKING, FALLING, CLIMBING, BOUNCING
+- Full tool placement system with inventory tracking
+- Win and loss conditions including timer, death count, and save count
+No known bugs at time of submission. Edge cases tested include: lemmings falling exactly 5 squares, lemmings falling 6 squares, trampolines catching mid-fall lemmings, springs launching walking lemmings, bouncing lemmings interrupted by nets, and one-way doors redirecting both lemmings and ice monsters.
+
+3. 
+(a) Type checking: Actor declares a set of virtual behavior query methods that default to false and are overridden only by relevant subclasses, and they are used by StudentWorld to identify the valid interactions between actors:
+- isSolid() — true only for FloorBrick
+- isClimbable() — true only for Net
+- isBurnable() — true only for Lemming (used to identify lemmings for killing and saving)
+- isLaunchable() — true only for Lemming
+- isAttractor() — true only for Pheromone
+- isRedirectable() — true for Lemming and IceMonster
+
+(b) Launcher Template Method Pattern
+Trampoline and Spring share identical doSomething() logic — find a non-bouncing launchable lemming and launch it. The only difference is the bounce height. This is factored into a Launcher abstract base class using the template method pattern: doSomething() is implemented once in Launcher, and getBounceHeight(Lemming*) is a pure virtual method overridden by each subclass. Trampoline returns fallDist - 1 (min 0); Spring always returns 15.
+
+(c)Player Stored Separately From m_actors
+The spec permits storing the Player (builder cursor) as a separate pointer rather than inside the main actor container. This simplifies the tick loop in StudentWorld::move(), which calls m_player->doSomething() first, then iterates m_actors for all other actors. The Player is still deleted in cleanUp() and the destructor.
+
+(d) Assumption: IceMonster is Redirectable
+The spec does not explicitly state whether OneWayDoors affect IceMonsters. After testing against the reference solution, IceMonster::isRedirectable() was set to return true, matching the observed behavior where ice monsters are forced to face the door's direction when on the same square.
+
+(e) saveLemmingAt() Saves One Lemming Per Tick
+The spec states that an Exit saves only one lemming per tick. StudentWorld::saveLemmingAt() returns after saving the first qualifying lemming found, leaving any others on the square to be saved on subsequent ticks.
+
+
